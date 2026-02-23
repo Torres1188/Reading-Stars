@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Reading Stars</title>
+<style>
+:root { font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif; }
+body { margin: 0; background: #0b0f14; color: #e8eef6; }
+header { padding: 16px; border-bottom: 1px solid rgba(255,255,255,.08); }
+h1 { margin: 0; font-size: 18px; letter-spacing: .2px; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 16px; }
+.row { display: grid; grid-template-columns: 1.2fr .8fr; gap: 14px; }
+@media (max-width: 820px){ .row { grid-template-columns: 1fr; } }
+.card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.10); border-radius: 14px; padding: 14px; }
+.pill { display: inline-flex; gap: 8px; align-items: center; padding: 8px 10px; border-radius: 999px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.04); }
+.grid { display: grid; gap: 10px; }
+.btn { width: 100%; padding: 12px 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.08); color: #e8eef6; font-weight: 650; font-size: 15px; }
+.btn:active { transform: scale(.99); }
+.btn.primary { background: rgba(255,140,0,.18); border-color: rgba(255,140,0,.35); }
+.btn.good { background: rgba(0,255,160,.10); border-color: rgba(0,255,160,.25); }
+.btn.warn { background: rgba(255,80,80,.10); border-color: rgba(255,80,80,.25); }
+.k { opacity: .85; font-size: 12px; }
+.big { font-size: 18px; line-height: 1.55; }
+.story { font-size: 20px; line-height: 1.7; letter-spacing: .2px; }
+.stars { font-size: 18px; }
+.muted { opacity: .78; }
+.divider { height: 1px; background: rgba(255,255,255,.10); margin: 10px 0; }
+.choice { text-align: left; }
+.badge { display:inline-block; padding:6px 10px; border-radius:10px; background: rgba(140,100,255,.18); border:1px solid rgba(140,100,255,.30); font-weight:650; }
+.toast { margin-top: 10px; padding: 10px; border-radius: 12px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.05); }
+input { width:100%; padding: 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06); color:#e8eef6; font-size: 16px; }
+label { font-size: 12px; opacity: .85; display:block; margin-bottom: 6px; }
+</style>
+</head>
+<body>
+<header>
+<div class="wrap" style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+<h1>⭐ Reading Stars</h1>
+<div class="pill">
+<span id="levelBadge" class="badge">Level 1</span>
+<span class="stars" id="starCount">⭐ 0</span>
+</div>
+</div>
+</header>
+
+<div class="wrap">
+<div class="row">
+<section class="card grid">
+<div>
+<div class="k">Student</div>
+<div style="display:flex; gap:10px; align-items:end;">
+<div style="flex:1;">
+<label for="studentName">Name (optional)</label>
+<input id="studentName" placeholder="Enter name" />
+</div>
+<button class="btn" id="saveNameBtn" style="width:160px;">Save</button>
+</div>
+<div class="k muted" style="margin-top:8px;">Tip: Add this to the home screen for a true “app” feel.</div>
+</div>
+
+<div class="divider"></div>
+
+<div>
+<div class="k">Today’s Mission</div>
+<div class="big" id="missionText">Read a short story. Answer 2 questions. Earn stars!</div>
+</div>
+
+<div class="card" style="padding:14px; border-radius:12px; background: rgba(0,0,0,.22);">
+<div class="k">Story</div>
+<div class="story" id="storyText"></div>
+</div>
+
+<div class="grid">
+<div class="k">Questions (tap the best answer)</div>
+<div id="questionBox" class="grid"></div>
+</div>
+
+<div class="grid">
+<button class="btn primary" id="nextBtn">Next Story ➜</button>
+<button class="btn warn" id="resetBtn">Reset Progress</button>
+</div>
+
+<div id="toast" class="toast" style="display:none;"></div>
+</section>
+
+<aside class="card grid">
+<div>
+<div class="k">Progress</div>
+<div class="big"><span id="streak">Streak: 0 days</span></div>
+<div class="k muted">Streak increases once per day when a mission is completed.</div>
+</div>
+
+<div class="divider"></div>
+
+<div class="grid">
+<div class="pill"><span>⭐ Finish</span><span class="muted">+1 star</span></div>
+<div class="pill"><span>✨ Smooth Reading</span><span class="muted">+1 star</span></div>
+<div class="pill"><span>🧠 Comprehension</span><span class="muted">+1 star</span></div>
+<div class="k muted">You (parent) can award “Smooth Reading” after you hear her read.</div>
+<button class="btn good" id="awardSmoothBtn">Award ✨ Smooth Reading (+1)</button>
+</div>
+
+<div class="divider"></div>
+
+<div class="grid">
+<div class="k">How leveling works</div>
+<div class="muted">Every 10 stars = level up. Levels unlock slightly longer stories.</div>
+</div>
+</aside>
+</div>
+</div>
+
+<script>
+// --- Content (original practice content, not copied from i-Ready) ---
+const LIB = [
+// Level 1 (very short)
+{ level: 1, story: "We go to the park. I see a big dog. The dog runs fast. He plays with a ball.", q: [
+{ ask: "Where do we go?", a: ["To the park", "To the store", "To the beach"], correct: 0 },
+{ ask: "What does the dog play with?", a: ["A ball", "A book", "A hat"], correct: 0 },
+]},
+{ level: 1, story: "I have a red ball. The cat jumps. The cat wants the ball. I toss the ball.", q: [
+{ ask: "What color is the ball?", a: ["Red", "Blue", "Green"], correct: 0 },
+{ ask: "What does the cat want?", a: ["The ball", "The bed", "The car"], correct: 0 },
+]},
+// Level 2 (a bit longer)
+{ level: 2, story: "Sam has a frog. The frog sits on a rock. Sam sees a bug. The frog hops and eats it.", q: [
+{ ask: "Where does the frog sit?", a: ["On a rock", "In a box", "On a bike"], correct: 0 },
+{ ask: "What does the frog eat?", a: ["A bug", "A cookie", "A toy"], correct: 0 },
+]},
+{ level: 2, story: "Mia and Ben make a fort. They use a blanket and two chairs. They read a book inside the fort.", q: [
+{ ask: "What do they make?", a: ["A fort", "A cake", "A pool"], correct: 0 },
+{ ask: "What do they do inside?", a: ["Read a book", "Ride a bike", "Swim"], correct: 0 },
+]},
+// Level 3 (short “mini passage” style)
+{ level: 3, story: "Leo is nervous to read out loud. Mom says, “Let’s try together.” Leo reads one line, then another. He smiles. He says, “I can do it!”", q: [
+{ ask: "How does Leo feel at first?", a: ["Nervous", "Angry", "Sleepy"], correct: 0 },
+{ ask: "What helps Leo?", a: ["Reading together", "Yelling", "Stopping"], correct: 0 },
+]},
+{ level: 3, story: "Ava plants a seed. She gives it water. She puts it near the sun. Soon, a green sprout pops up.", q: [
+{ ask: "What does Ava plant?", a: ["A seed", "A shoe", "A plate"], correct: 0 },
+{ ask: "What pops up?", a: ["A sprout", "A kite", "A coin"], correct: 0 },
+]},
+];
+
+// --- Storage ---
+const KEY = "readingStars_v1";
+const todayKey = () => new Date().toISOString().slice(0,10);
+
+const state = {
+name: "",
+stars: 0,
+level: 1,
+idx: 0,
+streak: 0,
+lastStreakDay: "",
+todayCompleted: false,
+answered: { q0: null, q1: null }
+};
+
+function load() {
+try {
+const saved = JSON.parse(localStorage.getItem(KEY));
+if (saved && typeof saved === "object") Object.assign(state, saved);
+} catch {}
+// reset "today completed" daily
+if (state.lastStreakDay !== todayKey()) state.todayCompleted = false;
+}
+
+function save() {
+localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+function levelFromStars(stars) {
+return Math.min(5, Math.floor(stars / 10) + 1);
+}
+
+function poolForLevel(lvl) {
+const maxLevel = Math.min(3, lvl); // content currently up to 3
+return LIB.filter(x => x.level <= maxLevel);
+}
+
+// --- UI helpers ---
+const $ = (id) => document.getElementById(id);
+
+function toast(msg) {
+const t = $("toast");
+t.style.display = "block";
+t.textContent = msg;
+setTimeout(() => { t.style.display = "none"; }, 2200);
+}
+
+function praise() {
+const msgs = [
+"Nice! ⭐ You did it!",
+"Great job — that was smooth reading energy ✨",
+"Boom! Your brain just leveled up 🧠",
+"Love that effort! Keep going 💪",
+"You’re getting stronger every day! 🌟"
+];
+return msgs[Math.floor(Math.random() * msgs.length)];
+}
+
+function render() {
+state.level = levelFromStars(state.stars);
+$("levelBadge").textContent = `Level ${state.level}`;
+$("starCount").textContent = `⭐ ${state.stars}`;
+$("streak").textContent = `Streak: ${state.streak} days`;
+
+$("studentName").value = state.name || "";
+
+const pool = poolForLevel(state.level);
+const item = pool[state.idx % pool.length];
+
+$("storyText").textContent = item.story;
+
+// reset answers for new item
+state.answered = { q0: null, q1: null };
+save();
+
+const qb = $("questionBox");
+qb.innerHTML = "";
+item.q.forEach((qq, qi) => {
+const block = document.createElement("div");
+block.className = "card";
+block.style.borderRadius = "12px";
+block.style.padding = "12px";
+
+const ask = document.createElement("div");
+ask.className = "big";
+ask.textContent = `${qi+1}. ${qq.ask}`;
+block.appendChild(ask);
+
+qq.a.forEach((choice, ci) => {
+const b = document.createElement("button");
+b.className = "btn choice";
+b.textContent = choice;
+b.onclick = () => answer(item, qi, ci, b);
+block.appendChild(b);
+});
+
+qb.appendChild(block);
+});
+
+$("missionText").textContent =
+state.todayCompleted
+? "Mission complete for today! Come back tomorrow for streak!"
+: "Read the story. Answer both questions. Earn stars!";
+}
+
+function answer(item, qi, ci, btnEl) {
+const correct = (ci === item.q[qi].correct);
+
+// disable buttons in that question block after answer
+const card = btnEl.closest(".card");
+[...card.querySelectorAll("button")].forEach(b => b.disabled = true);
+
+if (correct) {
+state.stars += 1; // comprehension star
+toast(praise() + " (+1 ⭐)");
+} else {
+// gentle feedback
+toast("Nice try — let’s try together next time 💛");
+}
+
+state.answered[`q${qi}`] = correct ? "correct" : "wrong";
+save();
+
+// If both questions answered (either way), award "finish" star once per story
+const done = state.answered.q0 !== null && state.answered.q1 !== null;
+if (done) {
+// award finish star only once for this story attempt
+if (!state._finishAwarded) {
+state.stars += 1;
+state._finishAwarded = true;
+
+// streak handling: only if today not completed yet
+if (!state.todayCompleted) {
+state.todayCompleted = true;
+
+const today = todayKey();
+if (state.lastStreakDay === "") {
+state.streak = 1;
+} else {
+const prev = new Date(state.lastStreakDay);
+const cur = new Date(today);
+const diffDays = Math.round((cur - prev) / (1000*60*60*24));
+state.streak = (diffDays === 1) ? (state.streak + 1) : 1;
+}
+state.lastStreakDay = today;
+}
+
+save();
+toast("Mission complete! (+1 ⭐)");
+}
+}
+
+// level up toast
+const newLevel = levelFromStars(state.stars);
+if (newLevel !== state.level) toast(`LEVEL UP! 🎉 You’re Level ${newLevel}!`);
+render();
+}
+
+// Buttons
+$("nextBtn").onclick = () => {
+state.idx += 1;
+state._finishAwarded = false;
+save();
+render();
+};
+
+$("awardSmoothBtn").onclick = () => {
+state.stars += 1;
+save();
+toast("Smooth Reading awarded! ✨ (+1 ⭐)");
+render();
+};
+
+$("resetBtn").onclick = () => {
+if (!confirm("Reset all progress?")) return;
+localStorage.removeItem(KEY);
+location.reload();
+};
+
+$("saveNameBtn").onclick = () => {
+state.name = $("studentName").value.trim().slice(0, 24);
+save();
+toast("Saved!");
+render();
+};
+
+// Init
+load();
+render();
+</script>
+</body>
+</html>
